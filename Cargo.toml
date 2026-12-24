@@ -1,0 +1,42 @@
+[package]
+name = "converter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "Converts images in bulk"
+repository = "https://github.com/ethanilott/converter"
+license = "MIT"
+publish = false
+
+[dependencies]
+avif-decode = { version = "3", default-features = false }
+# Wayland is left out because its backend has no file drag and drop. Wayland desktops run the X11 build.
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
+libwebp-sys = { version = "0.9", features = ["sse41"] }
+rayon = "1"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake", "require-simd"] }
+webp = { version = "0.3", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
+
+[build-dependencies]
+winresource = "0.1"
+
+# The published 1.1.0 aborts the whole program on damaged AVIF files.
+[patch.crates-io]
+rav1d = { git = "https://github.com/memorysafety/rav1d", rev = "570ea3be127c0ab01793c4da04ec409e56333ba6" }
+
+# Their debug assertions abort on damaged files that release builds report as errors.
+[profile.dev.package.avif-parse]
+debug-assertions = false
+
+[profile.dev.package.rav1d]
+debug-assertions = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

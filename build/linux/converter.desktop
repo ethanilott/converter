@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Converter
+Comment=Convert images in bulk
+Exec=/usr/bin/converter %F
+Icon=converter
+Categories=Graphics;
+StartupWMClass=converter

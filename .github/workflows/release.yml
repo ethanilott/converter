@@ -1,0 +1,42 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - if: github.ref_type == 'tag'
+        name: Check that the tag matches Cargo.toml
+        run: grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nasm nsis
+          rustup target add x86_64-pc-windows-gnu
+      - run: sh build/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: converter
+          if-no-files-found: error
+          path: dist/*
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes *
+        env:
+          GH_TOKEN: ${{ github.token }}
